@@ -18,10 +18,15 @@ def _log_sigmoid(x: float) -> float:
     return x - math.log1p(math.exp(x))
 
 
-def _log_odds(avg_logp: float) -> float:
+def _validate_logp(value: float, name: str) -> None:
+    if not math.isfinite(value) or value > 0.0:
+        raise ValueError(f"{name} must be a finite log-probability <= 0.0, got {value}")
+
+
+def _log_odds(avg_logp: float, name: str = "avg_logp") -> float:
     """Numerically stable log(p / (1 - p)) from log(p), where avg_logp <= 0."""
-    # Clamp slightly below 0 to avoid log(0) when p == 1.
-    clamped = min(avg_logp, -1e-7)
+    _validate_logp(avg_logp, name)
+    clamped = min(avg_logp, -1e-12)
     log_1_minus_p = math.log(-math.expm1(clamped))
     return clamped - log_1_minus_p
 
@@ -42,14 +47,19 @@ def simpo_loss(
     When `length_penalty > 0`, adds a mild conciseness margin favoring shorter chosen
     System-1 responses over verbose rejected ones.
     """
-    if beta <= 0:
-        raise ValueError("beta must be positive")
-    if gamma < 0:
-        raise ValueError("gamma must be non-negative")
+    _validate_logp(chosen_avg_logp, "chosen_avg_logp")
+    _validate_logp(rejected_avg_logp, "rejected_avg_logp")
+    if beta <= 0.0 or not math.isfinite(beta):
+        raise ValueError("beta must be finite and positive")
+    if gamma < 0.0 or not math.isfinite(gamma):
+        raise ValueError("gamma must be finite and non-negative")
+    if length_penalty < 0.0 or not math.isfinite(length_penalty):
+        raise ValueError("length_penalty must be finite and non-negative")
+    if chosen_len <= 0 or rejected_len <= 0:
+        raise ValueError("chosen_len and rejected_len must be positive")
 
     margin = beta * (chosen_avg_logp - rejected_avg_logp) - gamma
-    if length_penalty > 0.0 and chosen_len > 0 and rejected_len > 0:
-        # Positive bonus when chosen is shorter than rejected; penalty if longer.
+    if length_penalty > 0.0:
         margin += length_penalty * math.log(rejected_len / chosen_len)
     return -_log_sigmoid(margin)
 
@@ -63,8 +73,12 @@ def dpo_loss(
     beta: float = 0.1,
 ) -> float:
     """Direct Preference Optimization (DPO) loss."""
-    if beta <= 0:
-        raise ValueError("beta must be positive")
+    _validate_logp(policy_chosen_logp, "policy_chosen_logp")
+    _validate_logp(policy_rejected_logp, "policy_rejected_logp")
+    _validate_logp(ref_chosen_logp, "ref_chosen_logp")
+    _validate_logp(ref_rejected_logp, "ref_rejected_logp")
+    if beta <= 0.0 or not math.isfinite(beta):
+        raise ValueError("beta must be finite and positive")
     pi_logratios = policy_chosen_logp - policy_rejected_logp
     ref_logratios = ref_chosen_logp - ref_rejected_logp
     return -_log_sigmoid(beta * (pi_logratios - ref_logratios))
@@ -81,9 +95,13 @@ def orpo_loss(
 
     Unifies SFT and preference alignment in a single reference-free pass.
     """
-    if beta < 0:
-        raise ValueError("beta must be non-negative")
-    log_odds_ratio = _log_odds(chosen_avg_logp) - _log_odds(rejected_avg_logp)
+    if not math.isfinite(sft_nll) or sft_nll < 0.0:
+        raise ValueError("sft_nll must be finite and non-negative")
+    if beta < 0.0 or not math.isfinite(beta):
+        raise ValueError("beta must be finite and non-negative")
+    log_odds_ratio = _log_odds(chosen_avg_logp, "chosen_avg_logp") - _log_odds(
+        rejected_avg_logp, "rejected_avg_logp"
+    )
     odds_loss = -_log_sigmoid(log_odds_ratio)
     return sft_nll + beta * odds_loss
 
@@ -111,11 +129,15 @@ def system1_distill_loss(
     """
     if len(student_logits) != len(teacher_logits) or not student_logits:
         raise ValueError("student_logits and teacher_logits must have the same non-empty length")
+    if not all(math.isfinite(x) for x in student_logits) or not all(
+        math.isfinite(x) for x in teacher_logits
+    ):
+        raise ValueError("student_logits and teacher_logits must contain finite values")
     if not 0 <= target_index < len(student_logits):
         raise ValueError("target_index out of range")
-    if temperature <= 0:
-        raise ValueError("temperature must be positive")
-    if not 0.0 <= alpha <= 1.0:
+    if temperature <= 0.0 or not math.isfinite(temperature):
+        raise ValueError("temperature must be finite and positive")
+    if not 0.0 <= alpha <= 1.0 or not math.isfinite(alpha):
         raise ValueError("alpha must be in [0.0, 1.0]")
 
     student_log_probs_t = _log_softmax(student_logits, temperature=temperature)
@@ -126,4 +148,4 @@ def system1_distill_loss(
     )
     student_log_probs = _log_softmax(student_logits, temperature=1.0)
     ce = -student_log_probs[target_index]
-    return alpha * (temperature**2) * kl + (1.0 - alpha) * ce
+    return max(0.0, alpha * (temperature**2) * kl + (1.0 - alpha) * ce)

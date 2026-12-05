@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 import click
+from pydantic import ValidationError
 
 from slmforge.config import PipelineConfig, SLMArchitectureConfig
 from slmforge.data import strip_system2_thinking
-from slmforge.inference import HARDWARE_PROFILES, audit_system1_budget
+from slmforge.inference import HARDWARE_PROFILES, KvDtype, WeightDtype, audit_system1_budget
+from slmforge.pipeline import run_stage_from_files
 
 _PRESETS: dict[str, SLMArchitectureConfig] = {
     "sys1-150m": SLMArchitectureConfig(
@@ -46,6 +49,13 @@ _PRESETS: dict[str, SLMArchitectureConfig] = {
 }
 
 
+def _load_config_or_die(path: Path) -> PipelineConfig:
+    try:
+        return PipelineConfig.from_yaml(path)
+    except (OSError, ValueError, ValidationError) as exc:
+        raise click.ClickException(f"Invalid recipe {path}: {exc}") from exc
+
+
 @click.group()
 @click.version_option(package_name="slmforge")
 def main() -> None:
@@ -79,7 +89,7 @@ def init_recipe(preset: str, output: Path) -> None:
 @click.option(
     "--config",
     "config_path",
-    type=click.Path(exists=True, path_type=Path),
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
     default=None,
     help="Path to slmforge.yaml (uses sys1-350m preset if omitted).",
 )
@@ -101,9 +111,15 @@ def init_recipe(preset: str, output: Path) -> None:
     default="fp8",
     show_default=True,
 )
-@click.option("--concurrency", type=int, default=16, show_default=True)
-@click.option("--target-tokens", type=int, default=64, show_default=True)
-@click.option("--sla-ms", type=float, default=500.0, show_default=True)
+@click.option("--concurrency", type=click.IntRange(min=1), default=16, show_default=True)
+@click.option("--prompt-tokens", type=click.IntRange(min=0), default=256, show_default=True)
+@click.option("--target-tokens", type=click.IntRange(min=1), default=64, show_default=True)
+@click.option(
+    "--sla-ms",
+    type=click.FloatRange(min=0.0, min_open=True),
+    default=500.0,
+    show_default=True,
+)
 @click.option("--json-output", is_flag=True, help="Emit machine-readable JSON.")
 def audit_cmd(
     config_path: Path | None,
@@ -111,56 +127,75 @@ def audit_cmd(
     weight_dtype: str,
     kv_dtype: str,
     concurrency: int,
+    prompt_tokens: int,
     target_tokens: int,
     sla_ms: float,
     json_output: bool,
 ) -> None:
-    """Audit System-1 VRAM, GQA KV-cache footprint, and decode latency."""
-    arch = (
-        PipelineConfig.from_yaml(config_path).architecture if config_path else _PRESETS["sys1-350m"]
-    )
+    """Audit System-1 VRAM, GQA KV-cache footprint, TTFT, and decode latency."""
+    arch = _load_config_or_die(config_path).architecture if config_path else _PRESETS["sys1-350m"]
     report = audit_system1_budget(
         arch,
         hardware=hardware,
-        weight_dtype=weight_dtype,  # type: ignore[arg-type]
-        kv_dtype=kv_dtype,  # type: ignore[arg-type]
+        weight_dtype=cast(WeightDtype, weight_dtype),
+        kv_dtype=cast(KvDtype, kv_dtype),
         concurrency=concurrency,
+        prompt_tokens=prompt_tokens,
         target_output_tokens=target_tokens,
         system1_sla_ms=sla_ms,
     )
     if json_output:
-        click.echo(
-            json.dumps(
-                {
-                    "model_name": report.model_name,
-                    "params_millions": report.params_millions,
-                    "weights_gb": report.weights_gb,
-                    "kv_cache_per_seq_mb": report.kv_cache_per_seq_mb,
-                    "total_vram_gb": report.total_vram_gb,
-                    "hardware": report.hardware,
-                    "fits_in_memory": report.fits_in_memory,
-                    "est_decode_tok_s": report.est_decode_tok_s,
-                    "est_response_latency_ms": report.est_response_latency_ms,
-                    "meets_system1_sla": report.meets_system1_sla,
-                    "vllm_command": report.vllm_command,
-                },
-                indent=2,
-            )
-        )
+        click.echo(json.dumps(report.to_dict(), indent=2))
         return
 
-    click.echo(f"Model:        {report.model_name} ({report.params_millions}M params)")
-    click.echo(f"Hardware:     {report.hardware} | Fits: {report.fits_in_memory}")
+    click.echo(f"Model:         {report.model_name} ({report.params_millions}M params)")
+    click.echo(f"Hardware:      {report.hardware} | Fits: {report.fits_in_memory}")
     click.echo(
-        f"Memory:       weights={report.weights_gb} GB | "
+        f"Memory:        weights={report.weights_gb} GB | "
         f"KV/seq={report.kv_cache_per_seq_mb} MB | total={report.total_vram_gb} GB"
     )
     click.echo(
-        f"System-1 Perf:{report.est_decode_tok_s} tok/s | "
-        f"est {target_tokens}-tok latency={report.est_response_latency_ms} ms "
+        f"System-1 Perf: TTFT={report.est_ttft_ms} ms | {report.est_decode_tok_s} tok/s | "
+        f"total={report.est_response_latency_ms} ms "
         f"(SLA <= {sla_ms} ms: {report.meets_system1_sla})"
     )
-    click.echo(f"vLLM launch:  {report.vllm_command}")
+    click.echo(f"vLLM launch:   {report.vllm_command}")
+
+
+@main.command("plan")
+@click.argument("stage", type=click.Choice(["pretrain", "cpt", "sft", "posttrain"]))
+@click.option(
+    "--config",
+    "config_path",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=Path("slmforge.yaml"),
+    show_default=True,
+)
+@click.option(
+    "--base-dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    default=Path("."),
+    show_default=True,
+    help="Base directory for resolving relative dataset paths in the recipe.",
+)
+@click.option("--json-output", is_flag=True, help="Emit machine-readable JSON.")
+def plan_cmd(stage: str, config_path: Path, base_dir: Path, json_output: bool) -> None:
+    """Validate JSONL datasets and prepare packed/masked blocks for a pipeline stage."""
+    cfg = _load_config_or_die(config_path)
+    try:
+        summary = run_stage_from_files(cfg, stage, base_dir=base_dir)
+    except (FileNotFoundError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if json_output:
+        click.echo(json.dumps(summary.to_dict(), indent=2))
+        return
+
+    click.echo(
+        f"[{summary.stage}] examples={summary.examples_in}->{summary.examples_out} | "
+        f"tokens={summary.tokens_total} | "
+        f"lr={summary.peak_lr}->{summary.final_lr} | {summary.notes}"
+    )
 
 
 @main.command("strip-thinking")

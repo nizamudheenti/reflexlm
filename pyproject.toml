@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "slmforge"
-version = "0.1.0"
-description = "Unified pretraining, continual pretraining (CPT), SFT, and reference-free post-training (SimPO/DPO/System-1 distillation) toolkit for Small Language Models (SLMs) and fast System-1 inference."
+version = "0.2.0"
+description = "Unified pretraining, continual pretraining (CPT), SFT, and reference-free post-training (SimPO/ORPO/DPO/System-1 distillation) toolkit for Small Language Models (SLMs) and fast System-1 inference."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
@@ -19,12 +19,13 @@ keywords = [
     "fine-tuning",
     "post-training",
     "simpo",
+    "orpo",
     "dpo",
     "distillation",
     "inference",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: Apache Software License",
@@ -32,6 +33,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
 ]
 dependencies = [
     "pydantic>=2.7",
@@ -53,6 +55,8 @@ hf = [
 dev = [
     "pytest>=8.0",
     "ruff>=0.8",
+    "mypy>=1.11",
+    "types-PyYAML>=6.0",
 ]
 
 [project.scripts]
@@ -72,6 +76,16 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+mypy_path = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
