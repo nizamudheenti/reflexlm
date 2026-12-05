@@ -1653,6 +1653,52 @@ wheels = [
 ]
 
 [[package]]
+name = "reflexlm"
+version = "0.2.0"
+source = { editable = "." }
+dependencies = [
+    { name = "click" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+
+[package.optional-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "ruff" },
+    { name = "types-pyyaml" },
+]
+hf = [
+    { name = "accelerate" },
+    { name = "datasets" },
+    { name = "peft" },
+    { name = "torch" },
+    { name = "transformers" },
+]
+torch = [
+    { name = "torch" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "accelerate", marker = "extra == 'hf'", specifier = ">=1.0" },
+    { name = "click", specifier = ">=8.1" },
+    { name = "datasets", marker = "extra == 'hf'", specifier = ">=3.0" },
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.11" },
+    { name = "peft", marker = "extra == 'hf'", specifier = ">=0.13" },
+    { name = "pydantic", specifier = ">=2.7" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8" },
+    { name = "torch", marker = "extra == 'hf'", specifier = ">=2.3" },
+    { name = "torch", marker = "extra == 'torch'", specifier = ">=2.3" },
+    { name = "transformers", marker = "extra == 'hf'", specifier = ">=4.45" },
+    { name = "types-pyyaml", marker = "extra == 'dev'", specifier = ">=6.0" },
+]
+provides-extras = ["torch", "hf", "dev"]
+
+[[package]]
 name = "regex"
 version = "2026.12.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1852,52 +1898,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/58/15/8b3609fd3830ef7b2
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e0/f9/0595336914c5619e5f28a1fb793285925a8cd4b432c9da0a987836c7f822/shellingham-1.5.4-py2.py3-none-any.whl", hash = "sha256:7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686", size = 9755, upload-time = "2023-10-24T04:13:38.866Z" },
 ]
-
-[[package]]
-name = "slmforge"
-version = "0.2.0"
-source = { editable = "." }
-dependencies = [
-    { name = "click" },
-    { name = "pydantic" },
-    { name = "pyyaml" },
-]
-
-[package.optional-dependencies]
-dev = [
-    { name = "mypy" },
-    { name = "pytest" },
-    { name = "ruff" },
-    { name = "types-pyyaml" },
-]
-hf = [
-    { name = "accelerate" },
-    { name = "datasets" },
-    { name = "peft" },
-    { name = "torch" },
-    { name = "transformers" },
-]
-torch = [
-    { name = "torch" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "accelerate", marker = "extra == 'hf'", specifier = ">=1.0" },
-    { name = "click", specifier = ">=8.1" },
-    { name = "datasets", marker = "extra == 'hf'", specifier = ">=3.0" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.11" },
-    { name = "peft", marker = "extra == 'hf'", specifier = ">=0.13" },
-    { name = "pydantic", specifier = ">=2.7" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8" },
-    { name = "torch", marker = "extra == 'hf'", specifier = ">=2.3" },
-    { name = "torch", marker = "extra == 'torch'", specifier = ">=2.3" },
-    { name = "transformers", marker = "extra == 'hf'", specifier = ">=4.45" },
-    { name = "types-pyyaml", marker = "extra == 'dev'", specifier = ">=6.0" },
-]
-provides-extras = ["torch", "hf", "dev"]
 
 [[package]]
 name = "sympy"

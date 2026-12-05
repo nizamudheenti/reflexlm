@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from slmforge.config import (
+from reflexlm.config import (
     CPTConfig,
     PipelineConfig,
     PostTrainConfig,
@@ -16,7 +16,7 @@ from slmforge.config import (
     SFTConfig,
     SLMArchitectureConfig,
 )
-from slmforge.data import (
+from reflexlm.data import (
     DeterministicTokenizer,
     PreferenceExample,
     build_sft_loss_mask,
@@ -27,8 +27,8 @@ from slmforge.data import (
     pack_token_sequences,
     strip_system2_thinking,
 )
-from slmforge.losses import dpo_loss, orpo_loss, simpo_loss
-from slmforge.schedules import cosine_lr, wsd_lr
+from reflexlm.losses import dpo_loss, orpo_loss, simpo_loss
+from reflexlm.schedules import cosine_lr, wsd_lr
 
 
 @dataclass(frozen=True, slots=True)

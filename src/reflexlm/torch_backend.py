@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Optional PyTorch backend: Compact GQA+SwiGLU SLM, tensor losses, and training step runner.
 
-Imported lazily so `slmforge` works out-of-the-box without heavy GPU dependencies, while
+Imported lazily so `reflexlm` works out-of-the-box without heavy GPU dependencies, while
 providing real differentiable modules and training loops when `torch` is installed.
 """
 
@@ -11,9 +11,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from slmforge.config import SLMArchitectureConfig
-from slmforge.data import IGNORE_INDEX
-from slmforge.schedules import wsd_lr
+from reflexlm.config import SLMArchitectureConfig
+from reflexlm.data import IGNORE_INDEX
+from reflexlm.schedules import wsd_lr
 
 
 def _require_torch() -> Any:
@@ -21,8 +21,8 @@ def _require_torch() -> Any:
         import torch
     except ImportError as exc:
         raise ImportError(
-            "PyTorch is required for `slmforge.torch_backend`. "
-            "Install it with: pip install 'slmforge[torch]'"
+            "PyTorch is required for `reflexlm.torch_backend`. "
+            "Install it with: pip install 'reflexlm[torch]'"
         ) from exc
     return torch
 

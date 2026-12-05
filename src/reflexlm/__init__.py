@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""slmforge: Pretraining, CPT, SFT, and Post-Training for System-1 SLMs."""
+"""reflexlm: Pretraining, CPT, SFT, and Post-Training for System-1 SLMs."""
 
-from slmforge.config import (
+from reflexlm.config import (
     CPTConfig,
     PipelineConfig,
     PostTrainConfig,
@@ -9,7 +9,7 @@ from slmforge.config import (
     SFTConfig,
     SLMArchitectureConfig,
 )
-from slmforge.data import (
+from reflexlm.data import (
     IGNORE_INDEX,
     DeterministicTokenizer,
     MaskedSFTExample,
@@ -22,14 +22,14 @@ from slmforge.data import (
     pack_token_sequences,
     strip_system2_thinking,
 )
-from slmforge.inference import HARDWARE_PROFILES, System1BudgetReport, audit_system1_budget
-from slmforge.losses import (
+from reflexlm.inference import HARDWARE_PROFILES, System1BudgetReport, audit_system1_budget
+from reflexlm.losses import (
     dpo_loss,
     orpo_loss,
     simpo_loss,
     system1_distill_loss,
 )
-from slmforge.pipeline import (
+from reflexlm.pipeline import (
     StageSummary,
     evaluate_posttrain_step,
     plan_cpt_stage,
@@ -38,7 +38,7 @@ from slmforge.pipeline import (
     plan_sft_stage,
     run_stage_from_files,
 )
-from slmforge.schedules import cosine_lr, wsd_lr
+from reflexlm.schedules import cosine_lr, wsd_lr
 
 __version__ = "0.2.0"
 

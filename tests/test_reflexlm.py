@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Comprehensive validation suite for slmforge."""
+"""Comprehensive validation suite for reflexlm."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 from click.testing import CliRunner
 from pydantic import ValidationError
 
-from slmforge import (
+from reflexlm import (
     IGNORE_INDEX,
     CPTConfig,
     DeterministicTokenizer,
@@ -42,7 +42,7 @@ from slmforge import (
     system1_distill_loss,
     wsd_lr,
 )
-from slmforge.cli import main
+from reflexlm.cli import main
 
 # ---------------------------------------------------------------------------
 # 1. Config & Schema Validation
@@ -309,7 +309,7 @@ def test_end_to_end_file_backed_stages_and_cli(tmp_path: Path) -> None:
     )
 
     runner = CliRunner()
-    recipe = tmp_path / "slmforge.yaml"
+    recipe = tmp_path / "reflexlm.yaml"
     res_init = runner.invoke(main, ["init", "--preset", "sys1-150m", "--output", str(recipe)])
     assert res_init.exit_code == 0
 
@@ -389,7 +389,7 @@ def test_torch_backend_graceful_import_or_execution(monkeypatch: pytest.MonkeyPa
     import builtins
     import sys
 
-    from slmforge import torch_backend
+    from reflexlm import torch_backend
 
     real_import = builtins.__import__
 
@@ -401,5 +401,5 @@ def test_torch_backend_graceful_import_or_execution(monkeypatch: pytest.MonkeyPa
     monkeypatch.delitem(sys.modules, "torch", raising=False)
     monkeypatch.setattr(builtins, "__import__", block_torch)
 
-    with pytest.raises(ImportError, match="slmforge\\[torch\\]"):
+    with pytest.raises(ImportError, match="reflexlm\\[torch\\]"):
         torch_backend.build_compact_slm(SLMArchitectureConfig())

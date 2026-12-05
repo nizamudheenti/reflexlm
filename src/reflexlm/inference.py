@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
-from slmforge.config import SLMArchitectureConfig
+from reflexlm.config import SLMArchitectureConfig
 
 WeightDtype = Literal["fp16", "bf16", "int8", "int4"]
 KvDtype = Literal["fp16", "bf16", "fp8"]

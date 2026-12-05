@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""CLI entrypoint for slmforge."""
+"""CLI entrypoint for reflexlm."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ from typing import cast
 import click
 from pydantic import ValidationError
 
-from slmforge.config import PipelineConfig, SLMArchitectureConfig
-from slmforge.data import strip_system2_thinking
-from slmforge.inference import HARDWARE_PROFILES, KvDtype, WeightDtype, audit_system1_budget
-from slmforge.pipeline import run_stage_from_files
+from reflexlm.config import PipelineConfig, SLMArchitectureConfig
+from reflexlm.data import strip_system2_thinking
+from reflexlm.inference import HARDWARE_PROFILES, KvDtype, WeightDtype, audit_system1_budget
+from reflexlm.pipeline import run_stage_from_files
 
 _PRESETS: dict[str, SLMArchitectureConfig] = {
     "sys1-150m": SLMArchitectureConfig(
@@ -57,9 +57,9 @@ def _load_config_or_die(path: Path) -> PipelineConfig:
 
 
 @click.group()
-@click.version_option(package_name="slmforge")
+@click.version_option(package_name="reflexlm")
 def main() -> None:
-    """slmforge: Pretraining, CPT, SFT & Post-Training for System-1 SLMs."""
+    """reflexlm: Pretraining, CPT, SFT & Post-Training for System-1 SLMs."""
 
 
 @main.command("init")
@@ -73,7 +73,7 @@ def main() -> None:
 @click.option(
     "--output",
     type=click.Path(path_type=Path),
-    default=Path("slmforge.yaml"),
+    default=Path("reflexlm.yaml"),
     show_default=True,
     help="Destination YAML recipe file.",
 )
@@ -91,7 +91,7 @@ def init_recipe(preset: str, output: Path) -> None:
     "config_path",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     default=None,
-    help="Path to slmforge.yaml (uses sys1-350m preset if omitted).",
+    help="Path to reflexlm.yaml (uses sys1-350m preset if omitted).",
 )
 @click.option(
     "--hardware",
@@ -168,7 +168,7 @@ def audit_cmd(
     "--config",
     "config_path",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    default=Path("slmforge.yaml"),
+    default=Path("reflexlm.yaml"),
     show_default=True,
 )
 @click.option(
