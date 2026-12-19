@@ -19,7 +19,7 @@ flowchart LR
 - **Pretraining (`pretrain`):** Compact GQA + RMSNorm + SwiGLU SLM presets (`sys1-150m`, `sys1-350m`, `sys1-1b`), constant-length EOS sequence packing, deterministic cross-process tokenization, and **Warmup-Stable-Decay (WSD)** & Cosine LR schedules.
 - **Continual Pretraining (`cpt`):** Built-in **replay-buffer mixing** (`mix_cpt_replay_stream`) to adapt SLMs to new domains without catastrophic forgetting.
 - **System-1 SFT (`sft`):** Assistant-only loss masking (`-100` on prompt tokens), `max_target_tokens` conciseness capping, and robust **System-2 thinking-tag stripping** (closed `<think>...</think>`, R1/Qwen orphan `</think>`, truncated unclosed `<think>`, Gemma4 `<|channel>thought...<channel|>`, and Plan-Re-Act `/*PLANNING*/.../*FINAL_ANSWER*/`).
-- **Reference-Free Post-Training (`posttrain`):** Single-GPU-friendly **SimPO** (with optional System-1 length shaping), **ORPO**, **DPO**, and **System-1 Knowledge Distillation** (KL + CE).
+- **Reference-Free Post-Training (`posttrain`):** Single-GPU-friendly **SimPO** (with optional System-1 length shaping), **ORPO**, **DPO**, **Verifiable-Reward GRPO (`slmforge.verifier_rl`)** with exact zero-variance constant-reward handling and JSON/tool-call verifiers, and **System-1 Knowledge Distillation** (KL + CE).
 - **Optional PyTorch Engine (`slmforge.torch_backend`):** Real Llama-style `CompactSLM` (`nn.Module` with GQA, RMSNorm, SwiGLU, tied embeddings), batch `torch_simpo_loss`, and `run_torch_lm_steps` causal-LM trainer.
 - **Inference-Aware Auditing (`audit`):** Computes exact parameter counts, weights + GQA KV-cache VRAM (`fp16`/`bf16`/`int8`/`int4`, `fp8` KV), prefill TTFT + decode roofline latency (`ms`), System-1 SLA pass/fail, and ready-to-run `vllm serve` commands.
 

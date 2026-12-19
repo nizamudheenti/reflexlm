@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "slmforge"
-version = "0.2.0"
+version = "0.3.0"
 description = "Unified pretraining, continual pretraining (CPT), SFT, and reference-free post-training (SimPO/ORPO/DPO/System-1 distillation) toolkit for Small Language Models (SLMs) and fast System-1 inference."
 readme = "README.md"
 license = { text = "Apache-2.0" }
